@@ -51,4 +51,8 @@ async function main() {
   console.log(`Seeded ${entries.length} portfolio entries.`);
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => prisma.$disconnect());
+module.exports = { entries };
+
+if (require.main === module) {
+  main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => prisma.$disconnect());
+}

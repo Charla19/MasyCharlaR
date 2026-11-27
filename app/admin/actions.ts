@@ -2,6 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidateTag } from "next/cache";
 import { cookieName, signAdminSession, validAdminCredentials } from "../../lib/auth";
 import { prisma } from "../../lib/db";
 import { verifyAdminSession } from "../../lib/auth";
@@ -78,6 +79,7 @@ export async function createProject(formData: FormData) {
     const project = await tx.project.create({ data: { title, titleEn: String(formData.get("titleEn") || "").trim() || null, summary, summaryEn: String(formData.get("summaryEn") || "").trim() || null, stack, outcome: String(formData.get("outcome") || "").trim() || null, outcomeEn: String(formData.get("outcomeEn") || "").trim() || null, href: String(formData.get("href") || "").trim() || null, featured: formData.get("featured") === "on", published: formData.get("published") === "on", position: temporaryPosition } });
     await placeProject(tx, project.id, position);
   });
+  revalidateTag("portfolio-content");
   redirect("/admin");
 }
 
@@ -85,6 +87,7 @@ export async function deleteProject(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") || "");
   if (id) await prisma.$transaction(async tx => { await tx.project.delete({ where: { id } }); await normalizeProjects(tx); });
+  revalidateTag("portfolio-content");
   redirect("/admin");
 }
 
@@ -100,6 +103,7 @@ export async function updateProject(formData: FormData) {
     await tx.project.update({ where: { id }, data: { title, titleEn: String(formData.get("titleEn") || "").trim() || null, summary, summaryEn: String(formData.get("summaryEn") || "").trim() || null, stack, outcome: String(formData.get("outcome") || "").trim() || null, outcomeEn: String(formData.get("outcomeEn") || "").trim() || null, href: String(formData.get("href") || "").trim() || null, featured: formData.get("featured") === "on", published: formData.get("published") === "on", position: temporaryPosition } });
     await placeProject(tx, id, position);
   });
+  revalidateTag("portfolio-content");
   redirect("/admin");
 }
 
@@ -120,6 +124,7 @@ export async function createPortfolioEntry(formData: FormData) {
     const entry = await tx.portfolioEntry.create({ data: { ...data, position: temporaryPosition } });
     await placePortfolioEntry(tx, data.kind, entry.id, data.position);
   });
+  revalidateTag("portfolio-content");
   redirect("/admin");
 }
 
@@ -134,6 +139,7 @@ export async function updatePortfolioEntry(formData: FormData) {
     if (current.kind !== data.kind) await normalizePortfolioKind(tx, current.kind);
     await placePortfolioEntry(tx, data.kind, id, data.position);
   });
+  revalidateTag("portfolio-content");
   redirect("/admin");
 }
 
@@ -144,5 +150,6 @@ export async function deletePortfolioEntry(formData: FormData) {
     const current = await tx.portfolioEntry.findUnique({ where: { id }, select: { kind: true } });
     if (current) { await tx.portfolioEntry.delete({ where: { id } }); await normalizePortfolioKind(tx, current.kind); }
   });
+  revalidateTag("portfolio-content");
   redirect("/admin");
 }

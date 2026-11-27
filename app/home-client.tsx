@@ -8,7 +8,7 @@ type Language = "fr" | "en";
 type Project = { title: string; titleEn?: string | null; summary: string; summaryEn?: string | null; stack: string; outcome?: string | null; outcomeEn?: string | null; href?: string | null; featured?: boolean };
 type Entry = { kind: string; title: string; titleEn?: string | null; subtitle: string | null; subtitleEn?: string | null; description: string; descriptionEn?: string | null; organization: string | null; period: string | null; location: string | null; tags: string | null; tagsEn?: string | null; metric: string | null; metricEn?: string | null; href: string | null };
 type Interest = { title: string; description: string };
-type HomeProps = { initialLanguage: Language; initialProjects: Project[]; initialEntries: Entry[] };
+type HomeProps = { initialLanguage: Language; initialProjects: Project[]; initialEntries: Entry[]; contentUnavailable?: boolean };
 
 function passionCursorMode(title: string) {
   const normalized = title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -203,13 +203,20 @@ function BackToTop({ language }: { language: Language }) {
   return <a className={`back-to-top${lightBackdrop ? " is-plum" : ""}`} href="#top" aria-label={translations[language].backTop}><ArrowUp size={17} /></a>;
 }
 
-export default function Home({ initialLanguage, initialProjects, initialEntries }: HomeProps) {
+export default function Home({ initialLanguage, initialProjects, initialEntries, contentUnavailable = false }: HomeProps) {
   const [language, setLanguage] = useState<Language>(initialLanguage);
   const t = (key: keyof typeof translations.fr) => translations[language][key];
   const cvFileName = `MASY-Charla-Rosalie-CV-${language}.pdf`;
   const cvHref = `/${cvFileName}`;
   const [menuOpen, setMenuOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const openContact = () => {
+    if (contentUnavailable) {
+      window.location.href = "mailto:masycharlar@gmail.com";
+      return;
+    }
+    setContactOpen(true);
+  };
   const [tickerPaused, setTickerPaused] = useState(false);
   const localized = (value: string, english?: string | null) => language === "en" ? english || value : value;
   const byKind = (kind: string) => initialEntries.filter(entry => entry.kind === kind);
@@ -284,13 +291,13 @@ export default function Home({ initialLanguage, initialProjects, initialEntries 
       <header className={`topbar${heroNavVisible ? "" : " is-away"}`} aria-hidden={!heroNavVisible} inert={!heroNavVisible}>
         <a className="brand" href="#top" aria-label={t("brandHome")}>M<span>.</span>Charla<span>.</span>R.</a>
         <nav className="desktop-nav" aria-label={language === "fr" ? "Navigation principale" : "Main navigation"}><a href="#parcours">{t("navJourney")}</a><a href="#projets">{t("navProjects")}</a><a href="#communaute">{t("navCommunity")}</a><a href="#distinctions">{t("navMarkers")}</a></nav>
-        <div className="topbar-actions"><div className="language-switch" role="group" aria-label={t("language")}><button type="button" aria-pressed={language === "fr"} onClick={() => changeLanguage("fr")}>FR</button><span aria-hidden="true">/</span><button type="button" aria-pressed={language === "en"} onClick={() => changeLanguage("en")}>EN</button></div><button className="contact-link" type="button" onClick={() => setContactOpen(true)}>{t("contact")}</button><a className="header-cv-link" href={cvHref} download={cvFileName} aria-label={t("downloadCv")}>CV <Download size={15} aria-hidden="true" /></a></div>
+        <div className="topbar-actions"><div className="language-switch" role="group" aria-label={t("language")}><button type="button" aria-pressed={language === "fr"} onClick={() => changeLanguage("fr")}>FR</button><span aria-hidden="true">/</span><button type="button" aria-pressed={language === "en"} onClick={() => changeLanguage("en")}>EN</button></div><button className="contact-link" type="button" onClick={openContact}>{t("contact")}</button><a className="header-cv-link" href={cvHref} download={cvFileName} aria-label={t("downloadCv")}>CV <Download size={15} aria-hidden="true" /></a></div>
         <button className="menu-button" aria-label={language === "fr" ? "Ouvrir le menu" : "Open menu"} onClick={() => setMenuOpen(true)}><Menu /></button>
       </header>
 
       <AnimatePresence>{menuOpen && <motion.div className="mobile-menu" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
         <button aria-label={t("close")} onClick={() => setMenuOpen(false)}><X /></button>
-        <a onClick={() => setMenuOpen(false)} href="#parcours">{t("navJourney")}</a><a onClick={() => setMenuOpen(false)} href="#projets">{t("navProjects")}</a><a onClick={() => setMenuOpen(false)} href="#communaute">{t("navCommunity")}</a><a onClick={() => setMenuOpen(false)} href="#distinctions">{t("navMarkers")}</a><div className="mobile-menu-bottom"><div className="language-switch language-switch-mobile" role="group" aria-label={t("language")}><button type="button" aria-pressed={language === "fr"} onClick={() => changeLanguage("fr")}>FR</button><span aria-hidden="true">/</span><button type="button" aria-pressed={language === "en"} onClick={() => changeLanguage("en")}>EN</button></div><button className="mobile-contact-link" type="button" onClick={() => { setMenuOpen(false); setContactOpen(true); }}>{t("mobileMessage")}</button><a className="mobile-cv-link" href={cvHref} download={cvFileName} aria-label={t("downloadCv")}>CV <Download size={18} aria-hidden="true" /></a></div>
+        <a onClick={() => setMenuOpen(false)} href="#parcours">{t("navJourney")}</a><a onClick={() => setMenuOpen(false)} href="#projets">{t("navProjects")}</a><a onClick={() => setMenuOpen(false)} href="#communaute">{t("navCommunity")}</a><a onClick={() => setMenuOpen(false)} href="#distinctions">{t("navMarkers")}</a><div className="mobile-menu-bottom"><div className="language-switch language-switch-mobile" role="group" aria-label={t("language")}><button type="button" aria-pressed={language === "fr"} onClick={() => changeLanguage("fr")}>FR</button><span aria-hidden="true">/</span><button type="button" aria-pressed={language === "en"} onClick={() => changeLanguage("en")}>EN</button></div><button className="mobile-contact-link" type="button" onClick={() => { setMenuOpen(false); openContact(); }}>{t("mobileMessage")}</button><a className="mobile-cv-link" href={cvHref} download={cvFileName} aria-label={t("downloadCv")}>CV <Download size={18} aria-hidden="true" /></a></div>
       </motion.div>}</AnimatePresence>
 
       <section id="top" className="hero" ref={heroRef}>
@@ -321,6 +328,7 @@ export default function Home({ initialLanguage, initialProjects, initialEntries 
         <div className="projects-sticky">
           <div className="horizontal-intro"><p className="eyebrow section-label">{t("projectsEyebrow")}</p><h2>{t("projectTitle")}<br /><i>{t("projectItalic")}</i></h2><p>{t("projectAside")}</p></div>
           <motion.div className="project-rail" ref={trackRef} style={wide && !reduceMotion ? { x: railX } : undefined}>
+            {contentUnavailable && <a className="project-card card-0" href="https://github.com/Charla19" target="_blank" rel="noreferrer"><span className="project-index">GitHub</span><div className="project-copy"><h3>{language === "fr" ? "Mes projets sur GitHub" : "My projects on GitHub"}</h3><p>{language === "fr" ? "La liste des projets est momentanément indisponible. Retrouvez mes réalisations sur mon profil GitHub." : "The project list is temporarily unavailable. You can explore my work on GitHub."}</p><strong>github.com/Charla19</strong></div></a>}
             {projects.map((project, index) => {
               const className = `project-card card-${index % 4}`;
               const content = <>
@@ -368,7 +376,7 @@ export default function Home({ initialLanguage, initialProjects, initialEntries 
         <motion.p className="human-note" {...reveal}>{t("humanNote")}</motion.p>
       </section>
 
-      <footer><p>{t("footerPrompt")}</p><button className="footer-contact" type="button" onClick={() => setContactOpen(true)}><span className="footer-contact-mark" aria-hidden="true">C</span><span className="footer-contact-copy"><strong>{t("footerAction")}</strong><small>masycharlar@gmail.com</small></span></button><div><a aria-label={t("linkedin")} href="https://www.linkedin.com/in/charla-masy-r/" target="_blank" rel="noreferrer"><Linkedin size={18} /></a><a aria-label="GitHub" href="https://github.com/Charla19" target="_blank" rel="noreferrer"><Github size={18} /></a><iframe className="sponsor-button" src="https://github.com/sponsors/Charla19/button" title="Sponsor Charla19" width="114" height="32" loading="lazy" /><span>© {new Date().getFullYear()} M.Charla.R. · Antananarivo</span></div></footer>
+      <footer><p>{t("footerPrompt")}</p><button className="footer-contact" type="button" onClick={openContact}><span className="footer-contact-mark" aria-hidden="true">C</span><span className="footer-contact-copy"><strong>{t("footerAction")}</strong><small>masycharlar@gmail.com</small></span></button><div><a aria-label={t("linkedin")} href="https://www.linkedin.com/in/charla-masy-r/" target="_blank" rel="noreferrer"><Linkedin size={18} /></a><a aria-label="GitHub" href="https://github.com/Charla19" target="_blank" rel="noreferrer"><Github size={18} /></a><iframe className="sponsor-button" src="https://github.com/sponsors/Charla19/button" title="Sponsor Charla19" width="114" height="32" loading="lazy" /><span>© {new Date().getFullYear()} M.Charla.R. · Antananarivo</span></div></footer>
       <BackToTop language={language} />
       <ContactDialog open={contactOpen} onClose={() => setContactOpen(false)} language={language} />
     </main>
